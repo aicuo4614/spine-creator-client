@@ -22,8 +22,8 @@ description: >-
    - 成对部件统一 `*_near`（离镜头近、层级高）与 `*_far`（离镜头远、层级低），四足腿用 `leg_f_near/far`、`leg_b_near/far`。
 3. **跨客户端看图约定（兼容 Antigravity 与 Codex）**：
    - 所有 MCP 工具会自动把后端生成的审核图下载到本机 `local_previews` 路径；
-   - 静态图（`dup_compare.png`、`candidates_sheet.png`、`contact-sheet.png`、`comparison.png`、`part_ruler_sheet.png`、`rig_mesh_proof.png`、`compare_<动作>_frames.png`）**必须先由模型打开查看自检**，再汇报给人工；
-   - 动作对比同时提供 **`compare_<动作>_frames.png`**（供模型视觉审帧）和 **`compare_<动作>.gif`**（提示同事直接打开观看流畅动效）。
+   - 静态图（`dup_compare.png`、`candidates_sheet.png`、`contact-sheet.png`、`comparison.png`、`part_ruler_sheet.png`、`rig_mesh_proof.png`、`<动作>_compare_frames.png`）**必须先由模型打开查看自检**，再汇报给人工；
+   - 动作对比同时提供 **`<动作>_compare_frames.png`**（供模型视觉审帧）和 **`<动作>_compare.gif`**（提示同事直接打开观看流畅动效）。
 
 ---
 
@@ -56,9 +56,9 @@ description: >-
 
 ### 4. 验收点③：按人工点名逐批出动作 & 下载成品
 1. 调用 `spine_motion_list_actions(project_id)`，把参考角色的**全部原生动作清单、白话用途说明、时长与当前状态**列给同事，请同事点名本批要做的动作。
-2. 调用 `spine_motion_brief(project_id, actions=[...])` 读取精炼摘要，按 [schemas.md](schemas.md) 编写约 20 行声明式 `retarget_map.json`。
+2. 调用 `spine_motion_brief(project_id, actions=[...])` 读取精炼摘要，按 [schemas.md](schemas.md) 的真实字段契约编写 `retarget_map.json`，先核对参考与目标骨名，不使用旧式 `bones` / `slots` 或 `soft_chains[].bones`。
 3. 调用 `spine_motion_generate(project_id, retarget_map, actions=[...])`：
-   - 模型先看 `compare_<动作>_frames.png` 与质检报告排查明显穿帮/漂移；
-   - 把 `compare_<动作>.gif`（及静态帧图）路径交给同事验收。
+   - 模型先检查返回的 `coverage`（缺失组与数值变化骨数），再看 `<动作>_compare_frames.png` 与质检报告排查明显穿帮/漂移；轨道数不能替代视觉验货；
+   - 把 `<动作>_compare.gif`（及静态帧图）路径交给同事验收。
 4. 同事通过后调用 `spine_motion_approve(project_id, actions=[...])`，再列出剩余未做动作询问是否继续。
 5. 全部完成后调用 `spine_export_deliverable(project_id)`，把目标角色的最终 `.spine`、`images/`、导出 JSON/atlas 和预览 GIF 拉回同事本机 `final_export/` 目录。

@@ -1,0 +1,7 @@
+config.json
+antigravity_mcp_snippet.json
+codex_mcp_snippet.toml
+work/
+__pycache__/
+*.py[cod]
+bridge/spine-mcp-bridge.exe

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "spine-creator": {
+      "command": "D:/spine-creator-client/bridge/spine-mcp-bridge.exe",
+      "args": [
+        "--config",
+        "D:/spine-creator-client/config.json"
+      ]
+    }
+  }
+}

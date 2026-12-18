@@ -43,6 +43,7 @@ description: >-
    - 同事确认后调用 `action="approve"` 锁定主参考角色（可附 `action_refs` 混搭个别技能参考）。
 
 ### 2. 验收点①：部件审核与静态拼装
+**L-024 初始化要求**：图集散件可能各自旋转/翻转，禁止根据立绘朝向把所有散件统一设为镜像。看图确认每件 `placement.mirror/rotate`，并给主要部件填写粗略 `x/y/scale_x/scale_y`。已有可信姿态时调用 `spine_parts_align(global_init=false, recall_hidden=false)` 做局部优化；不得只填名称和层级后反复盲跑。必须查看实际三联图，任务 `succeeded` 和轮廓 IoU 不代表视觉合格。
 1. 对照立绘和 `contact-sheet.png`，为每个散件填写规范化新名（`_near`/`_far`）、侧别、连接点、显隐与默认层级，调用 `spine_parts_update`。
 2. 调用 `spine_parts_align(project_id)` 跑后端自动拼装，查看拉回的 `comparison.png`（左立绘｜中拼装｜右叠图误差）自检，必要时微调并最多迭代数轮。
 3. 把 `comparison.png` 与 `部件表.html` 路径交给同事审核；**收到同事明确通过后**调用 `spine_parts_approve(project_id)`。

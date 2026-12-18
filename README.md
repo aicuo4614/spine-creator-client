@@ -11,7 +11,7 @@
 
 1. 将压缩包解压到任意固定目录（例如 `D:\spine-creator-client`）；
 2. **双击根目录的 `一键安装配置.bat`**，按提示依次填好：
-   - **内网服务器地址**（如 `http://192.168.1.100:8765`，回车保留默认值）；
+   - **内网服务器地址**（如 `http://192.168.233.48:8765`，回车保留默认值）；
    - **个人 Token**（粘贴管理员发的 `sc_...`）；
    - **本地保存目录**（直接回车用默认 `work/`）；
    → 回车确定即**自动覆盖** `config.json` 与 **Antigravity + Codex** 的 MCP 及全局 Skill（自动备份 `.bak`），并当场校验连通性；
@@ -22,11 +22,11 @@
 ## 方式 B：直接让 AI（Antigravity / Codex）一句命令行自动配置
 
 同事也可以直接把管理员发来的服务器地址与 Token 粘贴给 Antigravity 或 Codex，说：
-> “帮我配置一下 `D:\spine-creator-client`，服务器地址是 `http://192.168.1.100:8765`，Token 是 `sc_xxx`。”
+> “帮我配置一下 `D:\spine-creator-client`，服务器地址是 `http://192.168.233.48:8765`，Token 是 `sc_xxx`。”
 
 AI 直接执行以下命令即可非交互覆盖完成配置并返回 JSON 结果（同样零 Python 依赖）：
 ```powershell
-D:\spine-creator-client\bridge\spine-mcp-bridge.exe --setup --yes --server-url "http://192.168.1.100:8765" --token "sc_xxx" --json
+D:\spine-creator-client\bridge\spine-mcp-bridge.exe --setup --yes --server-url "http://192.168.233.48:8765" --token "sc_xxx" --json
 ```
 *(可选参数：`--install-antigravity` / `--install-codex` / `--work-dir <本地目录>`)*
 

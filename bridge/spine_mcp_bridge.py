@@ -63,7 +63,7 @@ def _load_client_config(explicit_path: str | None = None) -> dict[str, Any]:
             cfg = json.loads(p.read_text(encoding="utf-8-sig"))
             break
 
-    server_url = os.environ.get("SPINE_SERVER_URL", cfg.get("server_url", "http://127.0.0.1:8765")).rstrip("/")
+    server_url = os.environ.get("SPINE_SERVER_URL", cfg.get("server_url", "http://192.168.233.48:8765")).rstrip("/")
     token = os.environ.get("SPINE_CLIENT_TOKEN", cfg.get("token", "")).strip()
     local_dir = os.environ.get(
         "SPINE_CLIENT_WORK_DIR",
@@ -400,7 +400,7 @@ def run_setup_wizard(args: argparse.Namespace) -> int:
         except Exception:
             existing = {}
 
-    default_url = args.server_url or existing.get("server_url") or "http://127.0.0.1:8765"
+    default_url = args.server_url or existing.get("server_url") or "http://192.168.233.48:8765"
     default_tok = args.token or existing.get("token") or ""
     default_work = args.work_dir or existing.get("local_work_dir") or (CLIENT_ROOT / "work").as_posix()
 

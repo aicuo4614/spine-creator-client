@@ -53,12 +53,27 @@ description: >-
    - **声明式提交**：按 [schemas.md](schemas.md) 填写 `rig_spec.json` 调用 `spine_rig_build`；
    - **动画师手调闭环**：调用 `spine_rig_pull_bundle` 把目标角色的 `.spine` + `images/` 拉到本地 `manual_rig/`，动画师在 Spine 3.8 修改保存后，调用 `spine_rig_sync(project_id, spine_file_path)` 回传后端自动回导并渲染 `rig_mesh_proof.png` / `rig_pose_proof.png`。
 3. 骨架与权重图经同事确认无误后，调用 `spine_rig_approve(project_id)` 解锁动作阶段。
+4. **跨步骤指令与隐式顺延签收**：
+   - 若同事在重建骨架/重对齐部件后**未单独说“通过”**，而是直接说“重跑 `idle` / 生成动作”（或“直接建骨”），后端默认 `auto_approve_prereqs=true` 会自动将**已跑过且产物齐全但尚未签收**的前置步骤标记为已签收，并在返回体中提供 `auto_approved` 清单（含 `stage` / `revision`）。
+   - **必须显式回告**：只要 `auto_approved` 非空，回复同事时必须在开头明确说明“已为你自动顺延签收了哪些前置步骤（含版本号）”，并附上对应证明图路径与风险/反折提示（随时可退回重调）。
+   - 若前置步骤**根本没跑过**（例如尚未选定参考角色、未拼装对齐或从未建骨），不得跳过，应按顺序自动补跑缺失步骤后再推进到同事要的目标步骤，并在回复中说明补跑了哪些环节。
 
 ### 4. 验收点③：按人工点名逐批出动作 & 下载成品
-1. 调用 `spine_motion_list_actions(project_id)`，把参考角色的**全部原生动作清单、白话用途说明、时长与当前状态**列给同事，请同事点名本批要做的动作。
+1. **进入动作阶段时，主动罗列并给出推荐**：调用 `spine_motion_list_actions(project_id)`，按类别（基础 / 受击闪避 / 普攻 / 法术 / 连招 / 特殊与活动）整理**全部原生动作清单、白话用途说明、时长、循环属性与当前状态**，并主动推荐首批先验证的基础动作（如 `idle`、`run`、`hurt`、`attack_all`），同时标出哪些属于参考角色专属/活动动作可先跳过。
 2. 调用 `spine_motion_brief(project_id, actions=[...])` 读取精炼摘要，按 [schemas.md](schemas.md) 的真实字段契约编写 `retarget_map.json`，先核对参考与目标骨名，不使用旧式 `bones` / `slots` 或 `soft_chains[].bones`。
 3. 调用 `spine_motion_generate(project_id, retarget_map, actions=[...])`：
    - 模型先检查返回的 `coverage`（缺失组与数值变化骨数），再看 `<动作>_compare_frames.png` 与质检报告排查明显穿帮/漂移；轨道数不能替代视觉验货；
-   - 把 `<动作>_compare.gif`（及静态帧图）路径交给同事验收。
-4. 同事通过后调用 `spine_motion_approve(project_id, actions=[...])`，再列出剩余未做动作询问是否继续。
-5. 全部完成后调用 `spine_export_deliverable(project_id)`，把目标角色的最终 `.spine`、`images/`、导出 JSON/atlas 和预览 GIF 拉回同事本机 `final_export/` 目录。
+   - 把 `<动作>_compare.gif`（及静态帧图）路径交给同事验收；若存在部分动作预览渲染失败，明确区分“动作数据已写入但 GIF 预览失败”与“未生成”。
+4. **每次动作生成后，必须明确告知 `.spine` 成品状态并询问导出**：
+   - 根据返回的 `spine_project_ready` / `spine_project_name` / `exported_to_local`，明确告知同事：**服务端 `.spine` 工程是否已同步更新并包含当前全部动作**，以及**是否已经拉取到本地 `final_export/`**；
+   - 若尚未导出到本地，主动询问同事：**“需要我现在把最新 `.spine` 工程、导出 JSON/atlas 和图片打包拉取到你本地 `final_export/` 吗？”**（不要等同事猜或主动问）。
+5. 同事通过后调用 `spine_motion_approve(project_id, actions=[...])`，再列出剩余未做动作并给出下一批推荐。
+6. 确认导出时调用 `spine_export_deliverable(project_id)`，把目标角色的最终 `.spine`、`images/`、导出 JSON/atlas 和预览 GIF 拉回同事本机 `final_export/` 目录，并告知本地文件夹路径。
+
+### 5. 对话风格与主动引导原则
+- **像资深动效搭档一样交流**：用简洁白话沟通结果和视觉观感，尽量少堆内部工具名、JSON 字段名和原始堆栈；遇到后端报错时先翻译成人话原因和影响范围，再给可操作建议。
+- **每个阶段交付后，主动给出下一步建议与 2~3 个快捷选项**（不要只丢一句结论或状态就停住）：
+  - 参考匹配完：说清 Top 推荐的理由与结构差异，给“直接采用 / 换一个候选 / 手动指定”。
+  - 部件拼装完：指出潜在错位/遮挡点，给“通过并进入搭骨 / 调整某部件 / 自己改”。
+  - 骨架建完：用一句话概括几骨几槽与形变自检结果（如有反折/极姿提醒直接标明），给“通过并列出全部动作准备出图 / 直接微调某部位 / 拉到本地 Spine 手调”。
+  - 动作生成完：汇总已出/未出/待修情况，**明确交代 `.spine` 工程是否已生成及是否导出到本地**，给“通过并继续下一批 / 单独返工某动作 / 先把 `.spine` 拉到本地查看或手调”。

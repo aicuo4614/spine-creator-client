@@ -100,6 +100,7 @@
 - **多段分腿零撕裂**：`limbs[].parts` 传 `["thigh_f_near", "shin_f_near", "hoof_f_near"]` 时，后端自动用同一套共享世界空间权重场绑定全部子段。
 - **双层同场零滑动**：`soft_chains[].parts` 传 `["mantle", "collar_fur"]` 时，两层共享完全同一权重场（`0.00px` 相对滑动）。
 - **合法 `motion_role`**：`core_rig`、`rigid_attach`、`drape_surface`、`pinned_pendulum`、`free_trail`、`expression_swap`。
+- **软链方向与锚点（`soft_chains`）**：斜向部件（如翅膀、后掠双耳、斜尾）优先显式填写 `points_uv: [[u0, v0], ..., [uN, vN]]`（从根部指向末端）；也可填 `direction`（支持 `up` / `down` / `left` / `right` / `up_left` / `up_right` / `down_left` / `down_right` / `auto`；**注意尾羽等宽大于高 `w > h * 1.15` 或斜向部件勿硬写 `down`，建议用 `auto` / `down_left` / `left` 或 `points_uv`**），后端会自动沿不透明像素端面质心吸附起止点，并按骨链起止方向自动推导 `anchor_axis` / `anchor_side`（将根部而非末端过渡焊到 `anchor_bone`）。`falloff` 未填写时按平均骨长自适应（`clamp(avg_seg * 0.55, 18, 64)`）。
 
 ## 3. `spine_motion_generate` 的 `retarget_map` 契约
 
@@ -107,7 +108,8 @@
 
 - `move_bone` 负责整体移动；`pelvis_bone` 负责骨盆；`torso_bone` 负责胸部/呼吸。未填写 `move_bone` / `torso_bone` 时分别默认 `move` / `body_breath`，目标骨架必须存在这些骨。
 - 翼/臂写 `limbs`，短腿 FK 写 `legs`，IK 腿写 `ik_legs`，尾写 `tail_chain`，头写 `face_map`，软链写 `soft_chains`，换图写 `slot_maps`。不要提交旧式 `bones`、`breath_bone`、`head_bone`、`slots`、`attachments`。
-- 所有链条使用 `target_bones`；`soft_chains[].bones` 是错误字段。`limbs` 只迁移一至两节，目标与参考数组等长，额外翼尖应放到 `soft_chains`。
+- 所有链条使用 `target_bones`；`soft_chains[].bones` 是错误字段。`limbs` 只迁移一至两节，目标与参考数组等长，额外翼尖应放到 `soft_chains`（注意不要把参考骨架里挂在翼根下的侧枝翼膜折片骨误当成翼尖段，并填写 `ref_parent_bone`）。
+- `limbs[].align_world_aim` 默认 `false`（且在 `idle` 中不生效），仅当参考与目标绑定角差异极大且需要在攻防动作中强行对齐世界朝向时才显式开启；翅膀等肩关节固定型肢体建议同时设 `transfer_rel_translate: false`。
 - `face_map.scale` 为非待机头部旋转倍率，默认 `0.9`；待机头部跟随单独由呼吸逻辑生成。
 - 参考骨名按整张卡的绑定信息及全部动作轨道校验；某个动作没有该参考骨的活动轨道可以合理静止。截断的参考卡可在本地通过 `--ref-tracks` 补齐全量采样轨道。
 

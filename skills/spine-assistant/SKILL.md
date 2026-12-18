@@ -47,13 +47,18 @@ description: >-
 2. 调用 `spine_parts_align(project_id)` 跑后端自动拼装，查看拉回的 `comparison.png`（左立绘｜中拼装｜右叠图误差）自检，必要时微调并最多迭代数轮。
 3. 把 `comparison.png` 与 `部件表.html` 路径交给同事审核；**收到同事明确通过后**调用 `spine_parts_approve(project_id)`。
 
-### 3. 验收点②：共用骨架与 Mesh 权重
-1. 先调用 `spine_rig_ruler(project_id)` 获取 `part_ruler_sheet.png`（带后端小模型 #1 洋红参考落骨线）、`rig_landmarks.json` 与参考绑定结构摘要。
-2. 两种方式完成底绑：
-   - **声明式提交**：按 [schemas.md](schemas.md) 填写 `rig_spec.json` 调用 `spine_rig_build`；
-   - **动画师手调闭环**：调用 `spine_rig_pull_bundle` 把目标角色的 `.spine` + `images/` 拉到本地 `manual_rig/`，动画师在 Spine 3.8 修改保存后，调用 `spine_rig_sync(project_id, spine_file_path)` 回传后端自动回导并渲染 `rig_mesh_proof.png` / `rig_pose_proof.png`。
-3. 骨架与权重图经同事确认无误后，调用 `spine_rig_approve(project_id)` 解锁动作阶段。
-4. **跨步骤指令与隐式顺延签收**：
+### 3. 验收点②：共用骨架与 Mesh 权重（AI 初版 → 可选人工手改 → 确认通过）
+1. **量体与先出初版**：先调用 `spine_rig_ruler(project_id)` 获取 `part_ruler_sheet.png`（带后端小模型 #1 洋红参考落骨线）、`rig_landmarks.json` 与参考绑定结构摘要；按 [schemas.md](schemas.md) 填写 `rig_spec.json` 调用 `spine_rig_build` 先做好一版骨架并渲染 `rig_mesh_proof.png` / `rig_pose_proof.png`。
+2. **展示初版并主动问要不要人工修改**：把 `rig_mesh_proof.png` 与 `rig_pose_proof.png` 交给同事，说明几骨几槽与形变自检结果（如有反折/极姿提醒直接标明），主动询问：
+   - 直接通过，进入动作阶段；
+   - 让 AI 微调（说明要改哪里，重跑 `spine_rig_build`）；
+   - **人工手调**：调用 `spine_rig_pull_bundle(project_id)` 把 `.spine` 与同级 `images/` 拉到本地 `manual_rig/`，**必须把返回的 `spine_file` 完整路径发给同事**，提醒“请用 Spine 3.8 打开此文件直接修改并保存，勿移动或删除同级 `images/` 文件夹；改完后直接告诉我‘我修改好了’即可（如另存为其他路径请告知）”。
+3. **手改回传闭环（默认同一文件）**：
+   - 同事说“我修改好了”且未给新路径时，直接调用 `spine_rig_sync(project_id)`（`spine_file_path` 留空，自动回传上次拉取的同一个 `.spine`）；若同事告知了新路径，再传入 `spine_file_path`。
+   - 同步完成后，展示后端重新回导并渲染的 `rig_mesh_proof.png` / `rig_pose_proof.png`（并告知同步的是哪个本地文件），请同事确认是通过还是继续微调。
+   - **注意**：若同事在拉取手调后直接说“我改好了，直接帮我出 `idle`”，必须**先调用 `spine_rig_sync(project_id)`** 把本地改动上传到服务端，再调用 `spine_motion_generate`（切勿跳过同步直接用服务端旧骨架）。
+4. **签收解锁动作阶段**：骨架与权重图经同事确认无误后，调用 `spine_rig_approve(project_id)` 解锁动作阶段。
+5. **跨步骤指令与隐式顺延签收**：
    - 若同事在重建骨架/重对齐部件后**未单独说“通过”**，而是直接说“重跑 `idle` / 生成动作”（或“直接建骨”），后端默认 `auto_approve_prereqs=true` 会自动将**已跑过且产物齐全但尚未签收**的前置步骤标记为已签收，并在返回体中提供 `auto_approved` 清单（含 `stage` / `revision`）。
    - **必须显式回告**：只要 `auto_approved` 非空，回复同事时必须在开头明确说明“已为你自动顺延签收了哪些前置步骤（含版本号）”，并附上对应证明图路径与风险/反折提示（随时可退回重调）。
    - 若前置步骤**根本没跑过**（例如尚未选定参考角色、未拼装对齐或从未建骨），不得跳过，应按顺序自动补跑缺失步骤后再推进到同事要的目标步骤，并在回复中说明补跑了哪些环节。

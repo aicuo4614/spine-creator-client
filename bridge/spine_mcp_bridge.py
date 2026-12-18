@@ -704,20 +704,66 @@ def build_mcp_server(cfg: dict[str, Any]) -> Any:
             with zipfile.ZipFile(io.BytesIO(resp.content), "r") as zf:
                 zf.extractall(target_dir)
                 extracted = zf.namelist()
-        return {"project_id": project_id, "local_dir": str(target_dir), "files": extracted}
+        spine_candidates = sorted(
+            (target_dir / name).resolve()
+            for name in extracted
+            if name.lower().endswith(".spine") and (target_dir / name).is_file()
+        )
+        if not spine_candidates:
+            spine_candidates = sorted(p.resolve() for p in target_dir.glob("*.spine") if p.is_file())
+        spine_file = str(spine_candidates[0]) if spine_candidates else ""
+        if spine_file:
+            marker = base_out / ".last_manual_spine.txt"
+            try:
+                marker.write_text(spine_file, encoding="utf-8")
+            except Exception:
+                pass
+        return {
+            "project_id": project_id,
+            "local_dir": str(target_dir),
+            "spine_file": spine_file,
+            "files": extracted,
+            "edit_instruction": (
+                f"请用 Spine 3.8 打开 {spine_file} 直接修改并保存（勿移动或删除同级 images/ 文件夹）；"
+                "改完后回复“我修改好了”，默认会直接同步此文件（如另存为其他路径请告知）。"
+                if spine_file
+                else "未在压缩包中找到 .spine 文件，请检查 local_dir 目录。"
+            ),
+        }
 
     @mcp.tool()
     def spine_rig_sync(
         project_id: str,
-        spine_file_path: str,
+        spine_file_path: str = "",
         wait: bool = True,
         wait_timeout_sec: int = 180,
         local_dir: str = "",
     ) -> dict[str, Any]:
-        """Gate 2: upload a locally edited .spine file to backend, re-export via Spine 3.8 CLI, and download rig/mesh proofs."""
-        sp = Path(spine_file_path).expanduser().resolve()
-        if not sp.is_file() or sp.suffix.lower() != ".spine":
-            raise FileNotFoundError(f"Valid .spine file not found: {spine_file_path}")
+        """Gate 2: upload a locally edited .spine file to backend, re-export via Spine 3.8 CLI, and download rig/mesh proofs.
+        If `spine_file_path` is omitted/empty, defaults to the most recently pulled .spine file in manual_rig/."""
+        base_out = Path(local_dir).expanduser().resolve() if local_dir else (api.local_work_dir / project_id)
+        resolved_path = (spine_file_path or "").strip()
+        if not resolved_path:
+            marker = base_out / ".last_manual_spine.txt"
+            if marker.is_file():
+                cand = marker.read_text(encoding="utf-8").strip()
+                if cand and Path(cand).is_file():
+                    resolved_path = cand
+            if not resolved_path:
+                manual_dir = base_out / "manual_rig"
+                found = sorted(p for p in manual_dir.glob("*.spine") if p.is_file()) if manual_dir.is_dir() else []
+                if len(found) == 1:
+                    resolved_path = str(found[0])
+                elif len(found) > 1:
+                    raise ValueError(
+                        f"Multiple .spine files found in {manual_dir}; please specify spine_file_path explicitly: "
+                        + ", ".join(p.name for p in found)
+                    )
+        sp = Path(resolved_path).expanduser().resolve() if resolved_path else None
+        if sp is None or not sp.is_file() or sp.suffix.lower() != ".spine":
+            raise FileNotFoundError(
+                f"Valid .spine file not found: {spine_file_path or '(default manual_rig/.spine missing — pull bundle first or pass spine_file_path)'}"
+            )
         with httpx.Client(timeout=api.timeout) as client:
             resp = client.post(
                 f"{api.base_url}/api/v1/projects/{project_id}/rig/sync",
@@ -728,7 +774,10 @@ def build_mcp_server(cfg: dict[str, Any]) -> Any:
         job_id = submitted["job"]["job_id"]
         if not wait:
             return submitted
-        return api.wait_job(job_id, project_id, wait_timeout_sec=wait_timeout_sec, local_dir=local_dir or None)
+        res = api.wait_job(job_id, project_id, wait_timeout_sec=wait_timeout_sec, local_dir=local_dir or None)
+        if isinstance(res, dict):
+            res.setdefault("synced_spine_file", str(sp))
+        return res
 
     @mcp.tool()
     def spine_rig_approve(project_id: str, note: str = "") -> dict[str, Any]:

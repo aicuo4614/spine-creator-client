@@ -64,6 +64,8 @@ AI 自动归档、规范化命名（如 `wing_near` / `wing_far` / `body` / `hea
 > - 已完成全部 26 个部件的层级、显隐与位置拼装（表情件已归入同一 `eye` 槽，默认显示 `eye_default`）；
 > - 请查看 `comparison.png`，没问题回复“继续”进入搭骨阶段。
 
+![部件自动拼装对比](docs/showcase/comparison.png)
+
 > **你**：“继续。”
 
 ---
@@ -80,6 +82,8 @@ AI 自动量体、构建声明式骨架与权重，并拉回 `preview/rig_mesh_p
 > | 腿爪与义肢 | `leg_near_*`、`leg_hook_far_*` | 共享世界空间权重场，弯折不撕裂 |
 > | 三条编辫 | `braid_near/mid/far_1~3` | 挂在 `head` 下的 `ribbon` 摆锤链 |
 > | 表情 | `eye` 槽 + `eye_glow` 槽 | 默认 `eye_default`，其余 6 种表情同槽切换 |
+
+![骨架 Mesh 与测试姿势形变审核](docs/showcase/rig_pose_proof.png)
 >
 > 请选择：
 > 1. 回复 **“通过”**，进入动作阶段并查看全部原生动作清单；
@@ -107,6 +111,16 @@ AI 分类列出参考角色的全部 29 个原生动作，并主动推荐首批�
 > **你**：“先做 `idle`、`run`、`hurt`、`attack_all`。”
 
 AI 生成后自动拉回单动作 GIF、**与参考角色并排同步的 `*_compare.gif`** 以及静态关键帧拼图 `*_compare_frames.png`，并汇报自检结果（例如确认 26–27 根运动骨与表情换图均已驱动，双翼拍动、飞行前倾与尾羽拖尾自然）。
+
+**首批 4 个核心动作生成效果（左：参考角色｜右：新角色生成）：**
+
+| `idle`（待机悬停 · 1.67s 循环） | `run`（飞行移动 · 0.80s 循环） |
+| :---: | :---: |
+| ![idle 对比](docs/showcase/idle_compare.gif) | ![run 对比](docs/showcase/run_compare.gif) |
+
+| `hurt`（受击硬直 · 0.53s 单次） | `attack_all`（普攻完整 · 1.90s 单次） |
+| :---: | :---: |
+| ![hurt 对比](docs/showcase/hurt_compare.gif) | ![attack_all 对比](docs/showcase/attack_all_compare.gif) |
 
 确认基础 4 个动作满意后，继续一键补齐其余动作：
 > **你**：“基础效果不错，把剩下的动作也生成一下。”
